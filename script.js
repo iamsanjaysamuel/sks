@@ -157,19 +157,63 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  const enquiryLink = buildEnquiryLink(booking);
-
   summary.innerHTML = `
-    <span><strong>Name:</strong> ${escapeHtml(booking.name)}</span>
-    <span><strong>Email:</strong> ${escapeHtml(booking.email)}</span>
-    <span><strong>Phone:</strong> ${escapeHtml(booking.phone)}</span>
-    <span><strong>Session:</strong> ${escapeHtml(booking.date)} at ${escapeHtml(booking.time)} for ${escapeHtml(booking.duration)}</span>
-    <span><strong>Next step:</strong> Thank you. We will review your enquiry and call you in 5 minutes for confirmation.</span>
-  `;
+<span><strong>Name:</strong> ${escapeHtml(booking.name)}</span>
+<span><strong>Email:</strong> ${escapeHtml(booking.email)}</span>
+<span><strong>Phone:</strong> ${escapeHtml(booking.phone)}</span>
+<span><strong>Session:</strong> ${escapeHtml(booking.date)} at ${escapeHtml(booking.time)} for ${escapeHtml(booking.duration)}</span>
+`;
 
-  paymentButton.dataset.enquiryLink = enquiryLink;
-  dialog.showModal();
-  window.location.href = enquiryLink;
+paymentButton.disabled = true;
+paymentButton.textContent = "Sending...";
+
+emailjs.send(
+    "service_d8fmpvg",
+    "template_eq7dbki",
+    {
+        name: booking.name,
+        email: booking.email,
+        phone: booking.phone,
+        date: booking.date,
+        time: booking.time,
+        duration: booking.duration
+    }
+)
+.then(() => {
+
+    summary.innerHTML += `
+        <br><strong style="color:green">
+        ✅ Booking enquiry sent successfully.
+        We will contact you within 5 minutes.
+        </strong>
+    `;
+
+    dialog.showModal();
+
+    form.reset();
+    updateSelectedDuration();
+    setAvailability();
+
+    paymentButton.textContent = "Email Sent";
+    paymentButton.disabled = true;
+
+})
+.catch((error) => {
+
+    console.error(error);
+
+    summary.innerHTML += `
+        <br><strong style="color:red">
+        ❌ Unable to send enquiry. Please try again.
+        </strong>
+    `;
+
+    dialog.showModal();
+
+    paymentButton.textContent = "Retry";
+    paymentButton.disabled = false;
+
+});
 });
 
 paymentButton.addEventListener("click", () => {
